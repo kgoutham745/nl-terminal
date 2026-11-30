@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NL-Terminal (nlterm) — AI-Powered Natural Language Terminal</title>
+  <meta
+    name="description"
+    content="Rust CLI that translates natural language into Windows PowerShell & Linux shell commands, highlights every stage visually, protects against destructive commands, and suggests error fixes."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark">&gt;_</span>
+        <span class="brand-name">NL-Terminal</span>
+        <span class="brand-tag">v0.1.0</span>
+      </a>
+      <nav class="nav">
+        <a href="#colors">4-Color Flow</a>
+        <a href="#providers">Providers</a>
+        <a href="#safety">Safety</a>
+        <a href="#quickstart">Quick Start</a>
+        <a
+          href="https://github.com/kgoutham745/nl-terminal"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nav-github"
+        >GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill-row">
+            <span class="pill">Rust 2024</span>
+            <span class="pill">Windows PowerShell &amp; Linux Bash</span>
+            <span class="pill">Apache-2.0</span>
+          </div>
+          <h1>Speak to your terminal in <span class="accent-magenta">plain English</span>.</h1>
+          <p class="lead">
+            <strong>nlterm</strong> translates natural language into native Windows PowerShell or Linux shell commands using your choice of AI model, visually separates every execution stage, blocks accidental destructive operations, and diagnoses errors with actionable fixes.
+          </p>
+          <div class="cta-row">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-x86_64-pc-windows-msvc.zip"
+            >
+              Download v0.1.0 (Windows x64)
+            </a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.1.0"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Release Notes
+            </a>
+            <a
+              class="btn btn-ghost"
+              href="https://github.com/kgoutham745/nl-terminal"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Source Code
+            </a>
+          </div>
+          <p class="checksum-note">
+            SHA256: <code>f56335c1d4c17fe5cad824925a0f54fe7706fe2e112304bb6e7027ea841448ed</code>
+          </p>
+        </div>
+
+        <div class="terminal-card" aria-label="Interactive terminal preview">
+          <div class="terminal-chrome">
+            <div class="traffic-lights" aria-hidden="true">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <div class="terminal-tabs" role="tablist" aria-label="Terminal scenarios">
+              <button class="tab-btn active" data-scenario="files" role="tab" aria-selected="true">List Files</button>
+              <button class="tab-btn" data-scenario="safety" role="tab" aria-selected="false">Safety Guard</button>
+              <button class="tab-btn" data-scenario="error" role="tab" aria-selected="false">Error Fix</button>
+              <button class="tab-btn" data-scenario="linux" role="tab" aria-selected="false">Linux Bash</button>
+            </div>
+          </div>
+          <div class="terminal-body" id="terminal-demo" tabindex="0"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="colors" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Four visually distinct terminal stages</h2>
+          <p>Every interaction in <code>nlterm</code> is color-coded so you can scan your intent, the generated command, live shell output, and troubleshooting advice at a glance.</p>
+        </div>
+        <div class="cards-4">
+          <article class="stage-card stage-magenta">
+            <span class="stage-badge">1. Natural Language</span>
+            <h3>Your Plain-English Intent</h3>
+            <p>Typed REPL input and echoed queries render in <strong>bright magenta</strong> (with <code>/slash</code> commands in yellow and <code>!raw</code> commands in cyan).</p>
+            <pre><code>❯ [Natural Language] show me all files</code></pre>
+          </article>
+
+          <article class="stage-card stage-cyan">
+            <span class="stage-badge">2. Actual Command</span>
+            <h3>Translated Native Command</h3>
+            <p>Displays the exact PowerShell cmdlet or Linux command in <strong>bright cyan</strong> alongside a one-line summary before execution.</p>
+            <pre><code>▶ [Command] Get-ChildItem</code></pre>
+          </article>
+
+          <article class="stage-card stage-green">
+            <span class="stage-badge">3. Command Output</span>
+            <h3>Framed Live Stream</h3>
+            <p>Streamed inside a <strong>green</strong> output frame (preserving native tool colors when present), with stderr highlighted in <strong>bright red</strong>.</p>
+            <pre><code>┌─ [Command Output] ──
+└─ [Exit 0] ──────────</code></pre>
+          </article>
+
+          <article class="stage-card stage-yellow">
+            <span class="stage-badge">4. Error Analysis</span>
+            <h3>Root Cause &amp; One-Click Fix</h3>
+            <p>On non-zero exits, <strong>bright yellow</strong> &amp; <strong>red</strong> diagnostics explain why it failed and offer an executable fix command.</p>
+            <pre><code>▲ [Error Analysis] ───
+  Suggested fix: ...</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="providers" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Bring any AI model with a 3-field <code>.env</code></h2>
+          <p>Switch between cloud APIs and local models with environment variables, CLI flags, or the interactive <code>/setup</code> menu.</p>
+        </div>
+
+        <div class="provider-layout">
+          <div class="provider-grid">
+            <div class="provider-chip"><strong>OpenAI</strong><span>gpt-4o-mini</span></div>
+            <div class="provider-chip"><strong>Anthropic Claude</strong><span>claude-sonnet-4</span></div>
+            <div class="provider-chip"><strong>Google Gemini</strong><span>gemini-2.5-flash</span></div>
+            <div class="provider-chip"><strong>OpenRouter</strong><span>openai/gpt-4o-mini</span></div>
+            <div class="provider-chip"><strong>Groq</strong><span>llama-3.3-70b-versatile</span></div>
+            <div class="provider-chip"><strong>DeepSeek</strong><span>deepseek-chat</span></div>
+            <div class="provider-chip"><strong>Mistral AI</strong><span>mistral-small-latest</span></div>
+            <div class="provider-chip"><strong>xAI Grok</strong><span>grok-2-latest</span></div>
+            <div class="provider-chip"><strong>Together AI</strong><span>Llama-3.3-70B</span></div>
+            <div class="provider-chip"><strong>Ollama (Local)</strong><span>llama3.2 (no key)</span></div>
+            <div class="provider-chip"><strong>Custom Endpoint</strong><span>OpenAI-compatible</span></div>
+          </div>
+
+          <div class="env-panel">
+            <div class="panel-header">
+              <span>.env</span>
+              <button class="copy-btn" data-copy="PROVIDER=openai&#10;MODEL=gpt-4o-mini&#10;API_KEY=your-api-key-here">Copy</button>
+            </div>
+            <pre><code><span class="tok-key">PROVIDER</span>=<span class="tok-val">openai</span>
+<span class="tok-key">MODEL</span>=<span class="tok-val">gpt-4o-mini</span>
+<span class="tok-key">API_KEY</span>=<span class="tok-val">your-api-key-here</span></code></pre>
+            <p class="env-note">
+              Need to change settings on startup? Press <code>s</code> at launch or run <code>/setup</code> anytime to update Provider, Model, API Key, Base URL, Shell, and Confirmation rules.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="safety" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for real terminal work, with guardrails</h2>
+          <p>Cross-platform shell execution paired with deterministic static safety checks and persistent session state.</p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-box">
+            <h3>Destructive Command Protection</h3>
+            <p>Combines LLM risk flags with a regex safety engine covering both PowerShell and POSIX shells (<code>Remove-Item</code>, <code>rm -rf</code>, <code>Format-Volume</code>, <code>Clear-Disk</code>, <code>Stop-Process</code>, <code>mkfs</code>, <code>dd</code>, <code>sudo</code>, <code>iwr | iex</code>, <code>git reset --hard</code>).</p>
+            <ul>
+              <li><strong>Destructive:</strong> asks <code>[y/N]</code> before running</li>
+              <li><strong>Critical:</strong> requires typing <code>yes</code> explicitly</li>
+              <li><strong>Strict mode:</strong> <code>--confirm-all</code> confirms every command</li>
+            </ul>
+          </div>
+
+          <div class="feature-box">
+            <h3>Windows &amp; Linux Native</h3>
+            <p>Defaults to <code>powershell.exe</code> on Windows and <code>bash</code> on Linux, with support for <code>pwsh</code>, <code>cmd</code>, <code>sh</code>, and <code>zsh</code>.</p>
+            <ul>
+              <li>Tracks <code>cd</code> / <code>Set-Location</code> across REPL commands</li>
+              <li>Streams stdout &amp; stderr in real time</li>
+              <li>Supports <code>!&lt;cmd&gt;</code> pass-through for raw shell commands</li>
+            </ul>
+          </div>
+
+          <div class="feature-box">
+            <h3>Offline-Resilient Error Advice</h3>
+            <p>When commands fail, <code>nlterm</code> asks your LLM for root cause &amp; fix commands—and includes built-in local fallbacks for ExecutionPolicy, missing paths, missing tools, and permission errors.</p>
+            <ul>
+              <li>Offers to run the suggested fix immediately</li>
+              <li>Re-checks any suggested fix with the safety analyzer</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Quick Start</h2>
+          <p>Download the prebuilt Windows executable or compile from source on Windows and Linux.</p>
+        </div>
+
+        <div class="quickstart-grid">
+          <div class="code-card">
+            <div class="panel-header">
+              <span>Windows (Release Binary)</span>
+              <button class="copy-btn" data-copy="Expand-Archive nlterm-v0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath .\nlterm&#10;cd .\nlterm&#10;Copy-Item .env.example .env&#10;.\nlterm.exe">Copy</button>
+            </div>
+            <pre><code>Expand-Archive nlterm-v0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath .\nlterm
+cd .\nlterm
+Copy-Item .env.example .env
+.\nlterm.exe</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="panel-header">
+              <span>Build from Source (Windows &amp; Linux)</span>
+              <button class="copy-btn" data-copy="git clone https://github.com/kgoutham745/nl-terminal.git&#10;cd nl-terminal&#10;cargo build --release&#10;./target/release/nlterm --setup">Copy</button>
+            </div>
+            <pre><code>git clone https://github.com/kgoutham745/nl-terminal.git
+cd nl-terminal
+cargo build --release
+./target/release/nlterm --setup</code></pre>
+          </div>
+        </div>
+
+        <div class="repl-box">
+          <h3>Interactive &amp; One-Shot Examples</h3>
+          <div class="repl-examples">
+            <code>nlterm "show me all files"</code>
+            <code>nlterm --dry-run "remove log files older than 7 days"</code>
+            <code>nlterm --provider gemini --model gemini-2.5-flash "find top 10 largest files"</code>
+            <code>nlterm --shell bash "check which process is listening on port 8080"</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p><strong>NL-Terminal (nlterm)</strong> — Apache License 2.0</p>
+      <div class="footer-links">
+        <a href="https://github.com/kgoutham745/nl-terminal" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Releases (v0.1.0)</a>
+        <a href="https://github.com/kgoutham745/nl-terminal/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
