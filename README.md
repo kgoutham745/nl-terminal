@@ -107,3 +107,7 @@ nlterm --dry-run "remove all log files older than 7 days"
 - `/confirm-all on|off` — Confirm every command vs destructive only
 - `/clear` — Clear conversation context
 - `/exit` — Quit
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).

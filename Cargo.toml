@@ -2,6 +2,8 @@
 name = "nl-terminal"
 version = "0.1.0"
 edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/kgoutham745/nl-terminal"
 description = "AI-powered natural language terminal supporting Windows PowerShell, Linux shells, and multiple LLM providers"
 
 [[bin]]
