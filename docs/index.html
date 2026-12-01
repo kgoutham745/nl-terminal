@@ -222,30 +222,62 @@
     <section id="quickstart" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <h2>Quick Start</h2>
-          <p>Download prebuilt Windows or Linux binaries, or compile from source.</p>
+          <h2>Quick Install &amp; Setup</h2>
+          <p>Install in one command on Windows or Linux, download directly via <code>curl</code> / PowerShell, or install with Cargo.</p>
         </div>
 
         <div class="quickstart-grid">
           <div class="code-card">
             <div class="panel-header">
-              <span>Windows (Direct Executable)</span>
-              <button class="copy-btn" data-copy="Rename-Item .\nlterm-v0.1.0-windows-x86_64.exe nlterm.exe&#10;.\nlterm.exe --setup&#10;.\nlterm.exe">Copy</button>
+              <span>Windows — One-Line Installer (PowerShell)</span>
+              <button class="copy-btn" data-copy="irm https://kgoutham745.github.io/nl-terminal/install.ps1 | iex">Copy</button>
             </div>
-            <pre><code>Rename-Item .\nlterm-v0.1.0-windows-x86_64.exe nlterm.exe
-.\nlterm.exe --setup
-.\nlterm.exe</code></pre>
+            <pre><code>irm https://kgoutham745.github.io/nl-terminal/install.ps1 | iex
+nlterm --setup</code></pre>
           </div>
 
           <div class="code-card">
             <div class="panel-header">
-              <span>Linux (Direct Binary)</span>
-              <button class="copy-btn" data-copy="chmod +x nlterm-v0.1.0-linux-x86_64&#10;mv nlterm-v0.1.0-linux-x86_64 nlterm&#10;./nlterm --setup&#10;./nlterm">Copy</button>
+              <span>Linux — One-Line Installer (curl)</span>
+              <button class="copy-btn" data-copy="curl -fsSL https://kgoutham745.github.io/nl-terminal/install.sh | bash">Copy</button>
             </div>
-            <pre><code>chmod +x nlterm-v0.1.0-linux-x86_64
-mv nlterm-v0.1.0-linux-x86_64 nlterm
-./nlterm --setup
-./nlterm</code></pre>
+            <pre><code>curl -fsSL https://kgoutham745.github.io/nl-terminal/install.sh | bash
+nlterm --setup</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="panel-header">
+              <span>Windows — Direct Download (PowerShell)</span>
+              <button class="copy-btn" data-copy="iwr -UseBasicParsing https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-windows-x86_64.exe -OutFile nlterm.exe; .\nlterm.exe --setup">Copy</button>
+            </div>
+            <pre><code>iwr -UseBasicParsing https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-windows-x86_64.exe -OutFile nlterm.exe
+.\nlterm.exe --setup</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="panel-header">
+              <span>Linux — Direct Download (curl)</span>
+              <button class="copy-btn" data-copy="curl -fSL https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-linux-x86_64 -o nlterm &amp;&amp; chmod +x nlterm &amp;&amp; ./nlterm --setup">Copy</button>
+            </div>
+            <pre><code>curl -fSL https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-linux-x86_64 -o nlterm
+chmod +x nlterm &amp;&amp; ./nlterm --setup</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="panel-header">
+              <span>Cargo (Windows &amp; Linux)</span>
+              <button class="copy-btn" data-copy="cargo install --git https://github.com/kgoutham745/nl-terminal.git">Copy</button>
+            </div>
+            <pre><code>cargo install --git https://github.com/kgoutham745/nl-terminal.git
+nlterm --setup</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="panel-header">
+              <span>GitHub CLI (gh)</span>
+              <button class="copy-btn" data-copy="gh release download v0.1.0 -R kgoutham745/nl-terminal">Copy</button>
+            </div>
+            <pre><code>gh release download v0.1.0 -R kgoutham745/nl-terminal</code></pre>
           </div>
         </div>
 
