@@ -63,23 +63,22 @@
             </a>
             <a
               class="btn btn-secondary"
+              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+            >
+              Download v0.1.0 (Linux x64)
+            </a>
+            <a
+              class="btn btn-ghost"
               href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.1.0"
               target="_blank"
               rel="noopener noreferrer"
             >
               Release Notes
             </a>
-            <a
-              class="btn btn-ghost"
-              href="https://github.com/kgoutham745/nl-terminal"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Source Code
-            </a>
           </div>
           <p class="checksum-note">
-            SHA256: <code>f56335c1d4c17fe5cad824925a0f54fe7706fe2e112304bb6e7027ea841448ed</code>
+            Windows SHA256: <code>f56335c1d4c17fe5cad824925a0f54fe7706fe2e112304bb6e7027ea841448ed</code><br />
+            Linux SHA256: <code>3ac7417a2177936378777c0adc9d3d99be95540fc907b39dd88c7fd3cbc06f9d</code>
           </p>
         </div>
 
@@ -224,7 +223,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Quick Start</h2>
-          <p>Download the prebuilt Windows executable or compile from source on Windows and Linux.</p>
+          <p>Download prebuilt Windows or Linux binaries, or compile from source.</p>
         </div>
 
         <div class="quickstart-grid">
@@ -241,13 +240,13 @@ Copy-Item .env.example .env
 
           <div class="code-card">
             <div class="panel-header">
-              <span>Build from Source (Windows &amp; Linux)</span>
-              <button class="copy-btn" data-copy="git clone https://github.com/kgoutham745/nl-terminal.git&#10;cd nl-terminal&#10;cargo build --release&#10;./target/release/nlterm --setup">Copy</button>
+              <span>Linux (Release Binary)</span>
+              <button class="copy-btn" data-copy="mkdir -p nlterm &amp;&amp; tar -xzf nlterm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz -C nlterm&#10;cd nlterm&#10;cp .env.example .env&#10;./nlterm">Copy</button>
             </div>
-            <pre><code>git clone https://github.com/kgoutham745/nl-terminal.git
-cd nl-terminal
-cargo build --release
-./target/release/nlterm --setup</code></pre>
+            <pre><code>mkdir -p nlterm &amp;&amp; tar -xzf nlterm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz -C nlterm
+cd nlterm
+cp .env.example .env
+./nlterm</code></pre>
           </div>
         </div>
 
