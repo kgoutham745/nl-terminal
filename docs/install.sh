@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="v0.1.0"
+VERSION="v0.2.0"
 URL="https://github.com/kgoutham745/nl-terminal/releases/download/${VERSION}/nlterm-${VERSION}-linux-x86_64"
-EXPECTED_SHA256="deb88e673e7bbd99800d0648885062a9e497024862089d7d1ca571bc5404d589"
+EXPECTED_SHA256="3a5194e14d430988ec37f034e5bf0e6bc5428b8f54e63b7aa9e068334d422a56"
 
 ARCH="$(uname -m)"
 if [ "$ARCH" != "x86_64" ] && [ "$ARCH" != "amd64" ]; then

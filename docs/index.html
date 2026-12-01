@@ -26,13 +26,18 @@
       <a href="#top" class="brand">
         <span class="brand-mark">&gt;_</span>
         <span class="brand-name">NL-Terminal</span>
-        <span class="brand-tag">v0.1.0</span>
+        <span class="brand-tag">v0.2.0</span>
       </a>
       <nav class="nav">
         <a href="#colors">4-Color Flow</a>
         <a href="#providers">Providers</a>
-        <a href="#safety">Safety</a>
-        <a href="#quickstart">Quick Start</a>
+        <a href="#safety">Features</a>
+        <a href="#quickstart">Quick Install</a>
+        <a
+          href="https://github.com/kgoutham745/nl-terminal/blob/main/README.md#contributing"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Contribute</a>
         <a
           href="https://github.com/kgoutham745/nl-terminal"
           target="_blank"
@@ -59,19 +64,19 @@
           <div class="cta-row">
             <a
               class="btn btn-primary"
-              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-windows-x86_64.exe"
+              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.2.0/nlterm-v0.2.0-windows-x86_64.exe"
             >
-              Download v0.1.0 (Windows .exe)
+              Download v0.2.0 (Windows .exe)
             </a>
             <a
               class="btn btn-secondary"
-              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-linux-x86_64"
+              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.2.0/nlterm-v0.2.0-linux-x86_64"
             >
-              Download v0.1.0 (Linux x64)
+              Download v0.2.0 (Linux x64)
             </a>
             <a
               class="btn btn-ghost"
-              href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.1.0"
+              href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.2.0"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -79,8 +84,8 @@
             </a>
           </div>
           <p class="checksum-note">
-            Windows SHA256: <code>3ab5bee265dfe83af910c84e30d17cc746a108a2e59a75f69eb9cd543a5296f7</code><br />
-            Linux SHA256: <code>deb88e673e7bbd99800d0648885062a9e497024862089d7d1ca571bc5404d589</code>
+            Windows SHA256: <code>fd04f35940bfd78d373401f3fb1d393a9e57287e28cc4140c0b2ffd397eec38e</code><br />
+            Linux SHA256: <code>3a5194e14d430988ec37f034e5bf0e6bc5428b8f54e63b7aa9e068334d422a56</code>
           </p>
         </div>
 
@@ -184,8 +189,8 @@
     <section id="safety" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>Built for real terminal work, with guardrails</h2>
-          <p>Cross-platform shell execution paired with deterministic static safety checks and persistent session state.</p>
+          <h2>Built for fast, safe terminal workflows</h2>
+          <p>Context-aware AI prompts, live streaming feedback, local caching, self-updating, and deterministic safety checks across Windows and Linux.</p>
         </div>
 
         <div class="features-grid">
@@ -215,6 +220,35 @@
             <ul>
               <li>Offers to run the suggested fix immediately</li>
               <li>Re-checks any suggested fix with the safety analyzer</li>
+            </ul>
+          </div>
+
+          <div class="feature-box">
+            <h3>Context-Aware Prompts</h3>
+            <p>Automatically inspects your current working directory so prompts like <code>"run the tests"</code> or <code>"open the readme"</code> resolve accurately.</p>
+            <ul>
+              <li>Lists up to 25 top-level files/folders in <code>cwd</code></li>
+              <li>Detects Cargo, Node.js, Python, Go, Docker, and Make</li>
+              <li>Reads the active Git branch from <code>.git/HEAD</code></li>
+            </ul>
+          </div>
+
+          <div class="feature-box">
+            <h3>SSE Streaming &amp; Live Spinner</h3>
+            <p>Streams token deltas across OpenAI-compatible, Anthropic, and Gemini APIs with automatic fallback to standard responses.</p>
+            <ul>
+              <li>Animated Braille spinner with elapsed timer &amp; char count</li>
+              <li>Clears cleanly before printing the translated command</li>
+            </ul>
+          </div>
+
+          <div class="feature-box">
+            <h3>Caching &amp; Built-In Self-Update</h3>
+            <p>Stores standalone command translations locally in <code>cache.json</code> (7-day TTL) and checks GitHub Releases for newer versions.</p>
+            <ul>
+              <li><code>(cached)</code> badge on instant cache hits; manage with <code>/cache</code></li>
+              <li>Displays version in banner; upgrade via <code>/update</code> or <code>--update</code></li>
+              <li>Verifies GitHub native SHA256 digest before replacing binary</li>
             </ul>
           </div>
         </div>
@@ -250,36 +284,37 @@ nlterm --setup</code></pre>
           <div class="code-card">
             <div class="panel-header">
               <span>Windows — Direct Download (PowerShell)</span>
-              <button class="copy-btn" data-copy="iwr -UseBasicParsing https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-windows-x86_64.exe -OutFile nlterm.exe; .\nlterm.exe --setup">Copy</button>
+              <button class="copy-btn" data-copy="iwr -UseBasicParsing https://github.com/kgoutham745/nl-terminal/releases/download/v0.2.0/nlterm-v0.2.0-windows-x86_64.exe -OutFile nlterm.exe; .\nlterm.exe --setup">Copy</button>
             </div>
-            <pre><code>iwr -UseBasicParsing https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-windows-x86_64.exe -OutFile nlterm.exe
+            <pre><code>iwr -UseBasicParsing https://github.com/kgoutham745/nl-terminal/releases/download/v0.2.0/nlterm-v0.2.0-windows-x86_64.exe -OutFile nlterm.exe
 .\nlterm.exe --setup</code></pre>
           </div>
 
           <div class="code-card">
             <div class="panel-header">
               <span>Linux — Direct Download (curl)</span>
-              <button class="copy-btn" data-copy="curl -fSL https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-linux-x86_64 -o nlterm &amp;&amp; chmod +x nlterm &amp;&amp; ./nlterm --setup">Copy</button>
+              <button class="copy-btn" data-copy="curl -fSL https://github.com/kgoutham745/nl-terminal/releases/download/v0.2.0/nlterm-v0.2.0-linux-x86_64 -o nlterm &amp;&amp; chmod +x nlterm &amp;&amp; ./nlterm --setup">Copy</button>
             </div>
-            <pre><code>curl -fSL https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-linux-x86_64 -o nlterm
+            <pre><code>curl -fSL https://github.com/kgoutham745/nl-terminal/releases/download/v0.2.0/nlterm-v0.2.0-linux-x86_64 -o nlterm
 chmod +x nlterm &amp;&amp; ./nlterm --setup</code></pre>
           </div>
 
           <div class="code-card">
             <div class="panel-header">
               <span>Cargo (Windows &amp; Linux)</span>
-              <button class="copy-btn" data-copy="cargo install --git https://github.com/kgoutham745/nl-terminal.git">Copy</button>
+              <button class="copy-btn" data-copy="cargo install --git https://github.com/kgoutham745/nl-terminal.git --branch 0.2.0">Copy</button>
             </div>
-            <pre><code>cargo install --git https://github.com/kgoutham745/nl-terminal.git
+            <pre><code>cargo install --git https://github.com/kgoutham745/nl-terminal.git --branch 0.2.0
 nlterm --setup</code></pre>
           </div>
 
           <div class="code-card">
             <div class="panel-header">
-              <span>GitHub CLI (gh)</span>
-              <button class="copy-btn" data-copy="gh release download v0.1.0 -R kgoutham745/nl-terminal">Copy</button>
+              <span>GitHub CLI &amp; Self-Update</span>
+              <button class="copy-btn" data-copy="gh release download v0.2.0 -R kgoutham745/nl-terminal">Copy</button>
             </div>
-            <pre><code>gh release download v0.1.0 -R kgoutham745/nl-terminal</code></pre>
+            <pre><code>gh release download v0.2.0 -R kgoutham745/nl-terminal
+nlterm --update</code></pre>
           </div>
         </div>
 
@@ -288,8 +323,8 @@ nlterm --setup</code></pre>
           <div class="repl-examples">
             <code>nlterm "show me all files"</code>
             <code>nlterm --dry-run "remove log files older than 7 days"</code>
-            <code>nlterm --provider gemini --model gemini-2.5-flash "find top 10 largest files"</code>
-            <code>nlterm --shell bash "check which process is listening on port 8080"</code>
+            <code>nlterm --provider gemini --model gemini-2.5-flash "run the cargo tests"</code>
+            <code>nlterm --no-cache --shell bash "check port 8080"</code>
           </div>
         </div>
       </div>
@@ -301,7 +336,8 @@ nlterm --setup</code></pre>
       <p><strong>NL-Terminal (nlterm)</strong> — Apache License 2.0</p>
       <div class="footer-links">
         <a href="https://github.com/kgoutham745/nl-terminal" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Releases (v0.1.0)</a>
+        <a href="https://github.com/kgoutham745/nl-terminal/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Releases (v0.2.0)</a>
+        <a href="https://github.com/kgoutham745/nl-terminal/blob/main/README.md#contributing" target="_blank" rel="noopener noreferrer">Contributing</a>
         <a href="https://github.com/kgoutham745/nl-terminal/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
       </div>
     </div>

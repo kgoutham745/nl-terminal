@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 
-$Version = 'v0.1.0'
+$Version = 'v0.2.0'
 $Url = "https://github.com/kgoutham745/nl-terminal/releases/download/$Version/nlterm-$Version-windows-x86_64.exe"
-$ExpectedSha256 = '3ab5bee265dfe83af910c84e30d17cc746a108a2e59a75f69eb9cd543a5296f7'
+$ExpectedSha256 = 'fd04f35940bfd78d373401f3fb1d393a9e57287e28cc4140c0b2ffd397eec38e'
 
 $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\nlterm'
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
