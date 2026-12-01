@@ -1,10 +1,12 @@
 use crate::config::{ResolvedLlmConfig, ShellKind};
 use crate::llm::{ChatMessage, LlmClient};
 use crate::shell::{current_os_name, CommandResult};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
+use std::sync::atomic::AtomicUsize;
+use std::sync::Arc;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TranslationResult {
     pub command: String,
     #[serde(default)]
@@ -24,8 +26,123 @@ pub struct ErrorAdvice {
     pub suggested_command: Option<String>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct WorkspaceContext {
+    pub entries: Vec<String>,
+    pub total_entries: usize,
+    pub project_types: Vec<&'static str>,
+    pub git_branch: Option<String>,
+}
+
+impl WorkspaceContext {
+    pub fn collect(cwd: &Path) -> Self {
+        let mut ctx = Self::default();
+        let mut names = Vec::new();
+        let mut has_cargo = false;
+        let mut has_node = false;
+        let mut has_python = false;
+        let mut has_go = false;
+        let mut has_docker = false;
+        let mut has_make = false;
+
+        if let Ok(read_dir) = std::fs::read_dir(cwd) {
+            for entry in read_dir.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
+                match name.as_str() {
+                    "Cargo.toml" => has_cargo = true,
+                    "package.json" => has_node = true,
+                    "pyproject.toml" | "requirements.txt" | "setup.py" => has_python = true,
+                    "go.mod" => has_go = true,
+                    "Dockerfile" | "docker-compose.yml" | "docker-compose.yaml" | "compose.yml"
+                    | "compose.yaml" => has_docker = true,
+                    "Makefile" => has_make = true,
+                    _ => {}
+                }
+                if name == ".git" {
+                    continue;
+                }
+                names.push(if is_dir { format!("{}/", name) } else { name });
+            }
+        }
+
+        names.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+        ctx.total_entries = names.len();
+        ctx.entries = names.into_iter().take(25).collect();
+
+        if has_cargo {
+            ctx.project_types.push("Rust/Cargo");
+        }
+        if has_node {
+            ctx.project_types.push("Node.js");
+        }
+        if has_python {
+            ctx.project_types.push("Python");
+        }
+        if has_go {
+            ctx.project_types.push("Go");
+        }
+        if has_docker {
+            ctx.project_types.push("Docker");
+        }
+        if has_make {
+            ctx.project_types.push("Make");
+        }
+
+        ctx.git_branch = read_git_branch(cwd);
+        ctx
+    }
+
+    pub fn format_for_prompt(&self) -> String {
+        let mut lines = Vec::new();
+        if !self.project_types.is_empty() {
+            lines.push(format!("- Detected Project Tooling: {}", self.project_types.join(", ")));
+        }
+        if let Some(ref branch) = self.git_branch {
+            lines.push(format!("- Git Branch: {}", branch));
+        }
+        if !self.entries.is_empty() {
+            let extra = if self.total_entries > self.entries.len() {
+                format!(" (+{} more)", self.total_entries - self.entries.len())
+            } else {
+                String::new()
+            };
+            lines.push(format!(
+                "- Files/Folders in Current Directory: {}{}",
+                self.entries.join(", "),
+                extra
+            ));
+        }
+        if lines.is_empty() {
+            "- Current directory appears empty.".to_string()
+        } else {
+            lines.join("\n")
+        }
+    }
+}
+
+fn read_git_branch(start: &Path) -> Option<String> {
+    let mut cur = Some(start);
+    while let Some(dir) = cur {
+        let head = dir.join(".git").join("HEAD");
+        if let Ok(content) = std::fs::read_to_string(&head) {
+            let trimmed = content.trim();
+            if let Some(branch) = trimmed.strip_prefix("ref: refs/heads/") {
+                return Some(branch.to_string());
+            }
+            if !trimmed.is_empty() {
+                let short: String = trimmed.chars().take(8).collect();
+                return Some(format!("detached@{}", short));
+            }
+        }
+        cur = dir.parent();
+    }
+    None
+}
+
 pub fn build_translation_system_prompt(shell: ShellKind, cwd: &Path) -> String {
     let os_name = current_os_name();
+    let workspace = WorkspaceContext::collect(cwd).format_for_prompt();
     let shell_guidance = match shell {
         ShellKind::PowerShell | ShellKind::Pwsh => {
             "Use idiomatic PowerShell cmdlets (e.g., Get-ChildItem, Get-Content, Select-String, Get-Process, Get-Service, New-Item, Remove-Item, Copy-Item, Move-Item, Set-Location, Get-NetTCPConnection). Avoid Unix-only flags like `ls -la` or `grep` when a PowerShell cmdlet is expected."
@@ -44,22 +161,25 @@ Convert the user's natural language request into a single valid, runnable comman
 - Operating System: {os_name}
 - Target Shell: {shell_display} ({shell_id})
 - Current Working Directory: {cwd}
+{workspace}
 
 Rules:
 1. {shell_guidance}
-2. Output ONLY a single JSON object with these exact keys:
+2. Use the workspace context above when the user refers to project tooling (e.g. Cargo, npm, pytest, git) or files/folders in the current directory.
+3. Output ONLY a single JSON object with these exact keys:
    {{
      "command": "<the exact shell command to run>",
      "explanation": "<short 1-sentence description of what the command does>",
      "destructive": <true if the command deletes, overwrites, formats, kills processes, shuts down, changes permissions/registry, or mutates system state; false for read-only/inspection/navigation>,
      "risk_reason": "<short reason if destructive is true, otherwise null>"
    }}
-3. Do NOT wrap the JSON in markdown code fences. Do NOT include any text outside the JSON object.
-4. Keep commands safe and non-interactive where possible (do not launch interactive pagers like `less` or `vim` unless explicitly requested)."#,
+4. Do NOT wrap the JSON in markdown code fences. Do NOT include any text outside the JSON object.
+5. Keep commands safe and non-interactive where possible (do not launch interactive pagers like `less` or `vim` unless explicitly requested)."#,
         os_name = os_name,
         shell_display = shell.display_name(),
         shell_id = shell,
         cwd = cwd.display(),
+        workspace = workspace,
         shell_guidance = shell_guidance
     )
 }
@@ -71,12 +191,15 @@ pub async fn translate_to_command(
     cwd: &Path,
     history: &[ChatMessage],
     user_input: &str,
+    progress_chars: Option<&Arc<AtomicUsize>>,
 ) -> Result<TranslationResult, String> {
     let system_prompt = build_translation_system_prompt(shell, cwd);
     let mut messages = history.to_vec();
     messages.push(ChatMessage::user(user_input));
 
-    let raw = client.complete(llm_cfg, &system_prompt, &messages).await?;
+    let raw = client
+        .complete_streaming(llm_cfg, &system_prompt, &messages, progress_chars)
+        .await?;
     parse_translation_response(&raw)
 }
 
@@ -123,6 +246,7 @@ pub async fn diagnose_error(
     user_request: Option<&str>,
     command: &str,
     result: &CommandResult,
+    progress_chars: Option<&Arc<AtomicUsize>>,
 ) -> ErrorAdvice {
     let system_prompt = format!(
         r#"You are an expert {os} ({shell}) troubleshooting assistant.
@@ -148,16 +272,21 @@ Respond ONLY with a valid JSON object (no markdown fences):
         )
     };
 
+    let workspace = WorkspaceContext::collect(cwd).format_for_prompt();
     let prompt = format!(
-        "Working Directory: {}\nOriginal User Request: {}\nExecuted Command: {}\n{}",
+        "Working Directory: {}\n{}\nOriginal User Request: {}\nExecuted Command: {}\n{}",
         cwd.display(),
+        workspace,
         user_request.unwrap_or("(direct command)"),
         command,
         err_details
     );
 
     let messages = vec![ChatMessage::user(prompt)];
-    match client.complete(llm_cfg, &system_prompt, &messages).await {
+    match client
+        .complete_streaming(llm_cfg, &system_prompt, &messages, progress_chars)
+        .await
+    {
         Ok(raw) => {
             if let Some(advice) = parse_error_advice(&raw) {
                 return advice;
@@ -358,8 +487,23 @@ mod tests {
             new_cwd: None,
             spawn_error: None,
         };
-        let advice = fallback_error_advice("rm /etc/foo", ShellKind::Bash, &res);
+    let advice = fallback_error_advice("rm /etc/foo", ShellKind::Bash, &res);
         assert_eq!(advice.suggested_command.as_deref(), Some("sudo rm /etc/foo"));
+    }
+
+    #[test]
+    fn workspace_context_detects_project_tooling_and_files() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("Cargo.toml"), "[package]\nname=\"demo\"\n").unwrap();
+        std::fs::create_dir(dir.path().join("src")).unwrap();
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        std::fs::write(dir.path().join(".git").join("HEAD"), "ref: refs/heads/0.2.0\n").unwrap();
+
+        let ctx = WorkspaceContext::collect(dir.path());
+        assert!(ctx.project_types.contains(&"Rust/Cargo"));
+        assert_eq!(ctx.git_branch.as_deref(), Some("0.2.0"));
+        assert!(ctx.entries.contains(&"Cargo.toml".to_string()));
+        assert!(ctx.entries.contains(&"src/".to_string()));
     }
 }
 

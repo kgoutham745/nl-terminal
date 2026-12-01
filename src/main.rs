@@ -1,9 +1,13 @@
+mod cache;
 mod config;
 mod llm;
 mod safety;
 mod shell;
+mod spinner;
 mod translator;
+mod updater;
 
+use cache::TranslationCache;
 use clap::Parser;
 use colored::Colorize;
 use config::{
@@ -18,13 +22,15 @@ use rustyline::hint::Hinter;
 use rustyline::history::DefaultHistory;
 use rustyline::validate::Validator;
 use rustyline::{Editor, Helper};
-use std::borrow::Cow;
 use safety::{RiskLevel, assess_command};
 use shell::{current_os_name, execute_command};
+use spinner::Spinner;
+use std::borrow::Cow;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::str::FromStr;
 use translator::{diagnose_error, translate_to_command};
+use updater::{CURRENT_VERSION, UpdateOutcome};
 
 const MAX_HISTORY_MESSAGES: usize = 12;
 
@@ -74,12 +80,31 @@ struct Cli {
     /// Run interactive setup wizard to configure provider, API key, model, and shell
     #[arg(long)]
     setup: bool,
+
+    /// Disable translation cache for this run
+    #[arg(long)]
+    no_cache: bool,
+
+    /// Skip checking for updates on startup
+    #[arg(long)]
+    no_update_check: bool,
+
+    /// Check GitHub Releases and self-update nlterm to the latest version
+    #[arg(long)]
+    update: bool,
 }
 
 #[tokio::main]
 async fn main() {
+    updater::cleanup_old_binary();
     load_dotenv();
     let cli = Cli::parse();
+
+    if cli.update {
+        let ok = run_self_update().await;
+        std::process::exit(if ok { 0 } else { 1 });
+    }
+
     let mut cfg = AppConfig::load();
 
     if cli.confirm_all {
@@ -112,6 +137,7 @@ async fn main() {
         }
     };
 
+    let mut cache = TranslationCache::load(cfg.cache_enabled && !cli.no_cache);
     let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
     if !cli.prompt.is_empty() {
@@ -123,6 +149,7 @@ async fn main() {
             &overrides,
             &mut cwd,
             &mut history,
+            &mut cache,
             &input,
             cli.dry_run,
             cli.yes,
@@ -132,18 +159,44 @@ async fn main() {
         std::process::exit(exit_code);
     }
 
-    run_repl(&client, &mut cfg, overrides, &mut cwd, cli.dry_run, cli.yes).await;
+    run_repl(
+        &client,
+        &mut cfg,
+        overrides,
+        &mut cwd,
+        &mut cache,
+        cli.dry_run,
+        cli.yes,
+        !cli.no_update_check,
+    )
+    .await;
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_repl(
     client: &LlmClient,
     cfg: &mut AppConfig,
     mut overrides: RuntimeOverrides,
     cwd: &mut PathBuf,
+    cache: &mut TranslationCache,
     dry_run: bool,
     auto_yes: bool,
+    check_updates: bool,
 ) {
-    print_banner(cfg, &overrides);
+    print_banner(cfg, &overrides, cache);
+
+    if check_updates && cfg.auto_check_updates {
+        if let Some(release) = updater::check_for_update_quietly().await {
+            println!(
+                "{} {} (current: {}). Run {} or {} to upgrade.\n",
+                "★ Update available:".bright_yellow().bold(),
+                release.tag_name.bright_green().bold(),
+                format!("v{}", CURRENT_VERSION).dimmed(),
+                "/update".bright_cyan().bold(),
+                "nlterm --update".bright_cyan().bold()
+            );
+        }
+    }
 
     if cfg.resolve_llm(&overrides).is_err() {
         println!(
@@ -159,7 +212,7 @@ async fn run_repl(
             let trimmed = ans.trim().to_lowercase();
             if trimmed.is_empty() || trimmed == "y" || trimmed == "yes" {
                 match run_interactive_setup(cfg, &mut overrides) {
-                    Ok(true) => print_banner(cfg, &overrides),
+                    Ok(true) => print_banner(cfg, &overrides, cache),
                     Ok(false) => {}
                     Err(e) => eprintln!("{} {}", "Setup error:".red(), e),
                 }
@@ -177,7 +230,7 @@ async fn run_repl(
             let trimmed = ans.trim().to_lowercase();
             if matches!(trimmed.as_str(), "s" | "setup" | "y" | "yes" | "c" | "change") {
                 match run_interactive_setup(cfg, &mut overrides) {
-                    Ok(true) => print_banner(cfg, &overrides),
+                    Ok(true) => print_banner(cfg, &overrides, cache),
                     Ok(false) => {}
                     Err(e) => eprintln!("{} {}", "Setup error:".red(), e),
                 }
@@ -217,7 +270,9 @@ async fn run_repl(
                 let _ = editor.add_history_entry(trimmed);
 
                 if trimmed.starts_with('/') {
-                    if handle_slash_command(trimmed, cfg, &mut overrides, &mut chat_history) {
+                    if handle_slash_command(trimmed, cfg, &mut overrides, &mut chat_history, cache)
+                        .await
+                    {
                         break;
                     }
                     continue;
@@ -240,6 +295,7 @@ async fn run_repl(
                     &overrides,
                     cwd,
                     &mut chat_history,
+                    cache,
                     trimmed,
                     dry_run,
                     auto_yes,
@@ -276,6 +332,7 @@ async fn handle_nl_input(
     overrides: &RuntimeOverrides,
     cwd: &mut PathBuf,
     history: &mut Vec<ChatMessage>,
+    cache: &mut TranslationCache,
     input: &str,
     dry_run: bool,
     auto_yes: bool,
@@ -290,13 +347,63 @@ async fn handle_nl_input(
     };
 
     let shell = cfg.effective_shell(overrides.shell);
+    let cacheable = TranslationCache::is_cacheable_query(input);
+    let cache_key =
+        TranslationCache::build_key(llm_cfg.provider.id(), &llm_cfg.model, shell, cwd, input);
 
-    let translation = match translate_to_command(client, &llm_cfg, shell, cwd, history, input).await
-    {
-        Ok(t) => t,
-        Err(e) => {
-            eprintln!("{} {}", "Translation failed:".red().bold(), e);
-            return 1;
+    let (translation, from_cache) = if cacheable {
+        if let Some(cached) = cache.get(&cache_key) {
+            (cached, true)
+        } else {
+            let spinner = Spinner::start(format!(
+                "Translating with {}/{}...",
+                llm_cfg.provider.id(),
+                llm_cfg.model
+            ));
+            let progress = spinner.progress_counter();
+            let res = translate_to_command(
+                client,
+                &llm_cfg,
+                shell,
+                cwd,
+                history,
+                input,
+                Some(&progress),
+            )
+            .await;
+            spinner.stop().await;
+            match res {
+                Ok(t) => (t, false),
+                Err(e) => {
+                    eprintln!("{} {}", "Translation failed:".red().bold(), e);
+                    return 1;
+                }
+            }
+        }
+    } else {
+        let spinner = Spinner::start(format!(
+            "Translating with {}/{}...",
+            llm_cfg.provider.id(),
+            llm_cfg.model
+        ));
+        let progress = spinner.progress_counter();
+        let res = translate_to_command(
+            client,
+            &llm_cfg,
+            shell,
+            cwd,
+            history,
+            input,
+            Some(&progress),
+        )
+        .await;
+        spinner.stop().await;
+        match res {
+            Ok(t) => (t, false),
+            Err(e) => {
+                eprintln!("{} {}", "Translation failed:".red().bold(), e);
+                return 1;
+            }
         }
     };
 
@@ -305,11 +412,20 @@ async fn handle_nl_input(
         "❯ [Natural Language]".bright_magenta().bold(),
         input.bright_magenta()
     );
-    println!(
-        "{} {}",
-        "▶ [Command]         ".bright_cyan().bold(),
-        translation.command.bright_cyan().bold()
-    );
+    if from_cache {
+        println!(
+            "{} {} {}",
+            "▶ [Command]         ".bright_cyan().bold(),
+            translation.command.bright_cyan().bold(),
+            "(cached)".cyan().dimmed()
+        );
+    } else {
+        println!(
+            "{} {}",
+            "▶ [Command]         ".bright_cyan().bold(),
+            translation.command.bright_cyan().bold()
+        );
+    }
     if !translation.explanation.trim().is_empty() {
         println!("  {} {}", "Summary:".cyan().dimmed(), translation.explanation.cyan());
     }
@@ -335,6 +451,14 @@ async fn handle_nl_input(
     }
 
     let result = execute_with_output_frame(&translation.command, shell, cwd).await;
+
+    if cacheable {
+        if result.succeeded() && !from_cache {
+            cache.insert(cache_key, translation.clone());
+        } else if !result.succeeded() && from_cache {
+            cache.invalidate(&cache_key);
+        }
+    }
 
     // Record turn in rolling history
     history.push(ChatMessage::user(input));
@@ -450,7 +574,21 @@ async fn report_and_advise_error(
     let shell = cfg.effective_shell(overrides.shell);
     let advice = match cfg.resolve_llm(overrides) {
         Ok(llm_cfg) => {
-            diagnose_error(client, &llm_cfg, shell, cwd, user_request, command, result).await
+            let spinner = Spinner::start("Analyzing error & generating fix suggestions...");
+            let progress = spinner.progress_counter();
+            let res = diagnose_error(
+                client,
+                &llm_cfg,
+                shell,
+                cwd,
+                user_request,
+                command,
+                result,
+                Some(&progress),
+            )
+            .await;
+            spinner.stop().await;
+            res
         }
         Err(_) => translator::fallback_error_advice(command, shell, result),
     };
@@ -604,11 +742,12 @@ fn confirm_execution(
     }
 }
 
-fn handle_slash_command(
+async fn handle_slash_command(
     line: &str,
     cfg: &mut AppConfig,
     overrides: &mut RuntimeOverrides,
     history: &mut Vec<ChatMessage>,
+    cache: &mut TranslationCache,
 ) -> bool {
     let mut parts = line.splitn(2, char::is_whitespace);
     let cmd = parts.next().unwrap_or("").to_lowercase();
@@ -617,6 +756,40 @@ fn handle_slash_command(
     match cmd.as_str() {
         "/exit" | "/quit" | "/q" => return true,
         "/help" | "/h" | "/?" => print_help(),
+        "/version" | "/v" => {
+            println!("{} {}", "NL-Terminal".cyan().bold(), format!("v{}", CURRENT_VERSION).green().bold());
+        }
+        "/update" => {
+            let _ = run_self_update().await;
+        }
+        "/cache" => match arg.to_lowercase().as_str() {
+            "" | "status" => {
+                println!(
+                    "Cache: {} | Entries: {} | Hits: {} | File: {}",
+                    if cache.is_enabled() { "on".green().bold() } else { "off".yellow().bold() },
+                    cache.len(),
+                    cache.total_hits(),
+                    cache.path().display()
+                );
+            }
+            "clear" => {
+                cache.clear();
+                println!("{}", "Translation cache cleared.".green());
+            }
+            "on" | "true" | "1" => {
+                cache.set_enabled(true);
+                cfg.cache_enabled = true;
+                let _ = cfg.save();
+                println!("{}", "Translation cache enabled.".green());
+            }
+            "off" | "false" | "0" => {
+                cache.set_enabled(false);
+                cfg.cache_enabled = false;
+                let _ = cfg.save();
+                println!("{}", "Translation cache disabled.".yellow());
+            }
+            _ => println!("Usage: /cache [status|clear|on|off]"),
+        },
         "/clear" => {
             history.clear();
             println!("{}", "Conversation context cleared.".green());
@@ -626,7 +799,7 @@ fn handle_slash_command(
                 eprintln!("{} {}", "Setup failed:".red(), e);
             }
         }
-        "/config" | "/status" => print_config(cfg, overrides),
+        "/config" | "/status" => print_config(cfg, overrides, cache),
         "/provider" => {
             if arg.is_empty() {
                 println!("Available providers:");
@@ -747,7 +920,42 @@ fn sync_local_dotenv_if_exists(cfg: &AppConfig, overrides: &RuntimeOverrides) {
     }
 }
 
-fn print_banner(cfg: &AppConfig, overrides: &RuntimeOverrides) {
+async fn run_self_update() -> bool {
+    let spinner = Spinner::start(format!(
+        "Checking GitHub Releases for updates (current: v{})...",
+        CURRENT_VERSION
+    ));
+    let res = updater::perform_self_update().await;
+    spinner.stop().await;
+
+    match res {
+        Ok(UpdateOutcome::AlreadyUpToDate { current }) => {
+            println!(
+                "{} nlterm is already up to date (v{}).",
+                "✓".green().bold(),
+                current
+            );
+            true
+        }
+        Ok(UpdateOutcome::Updated { from, to, exe_path }) => {
+            println!(
+                "{} Updated nlterm from {} to {} at {}",
+                "✓".green().bold(),
+                from.dimmed(),
+                to.bright_green().bold(),
+                exe_path.display()
+            );
+            println!("Restart nlterm to use the new version.");
+            true
+        }
+        Err(e) => {
+            eprintln!("{} {}", "Update failed:".red().bold(), e);
+            false
+        }
+    }
+}
+
+fn print_banner(cfg: &AppConfig, overrides: &RuntimeOverrides, cache: &TranslationCache) {
     let shell = cfg.effective_shell(overrides.shell);
     let provider = cfg.effective_provider(overrides.provider);
     let resolved = cfg.resolve_llm(overrides).ok();
@@ -759,33 +967,38 @@ fn print_banner(cfg: &AppConfig, overrides: &RuntimeOverrides) {
         .as_ref()
         .map(|r| mask_api_key(&r.api_key))
         .unwrap_or_else(|| "<not set>".to_string());
+    let title_line = format!(
+        "│          NL-Terminal v{}  (AI Shell Assistant)          │",
+        CURRENT_VERSION
+    );
 
     println!(
         "{}",
         "╭──────────────────────────────────────────────────────────────╮".cyan()
     );
-    println!(
-        "{}",
-        "│                NL-Terminal  (AI Shell Assistant)             │"
-            .cyan()
-            .bold()
-    );
+    println!("{}", title_line.cyan().bold());
     println!(
         "{}",
         "╰──────────────────────────────────────────────────────────────╯".cyan()
     );
     println!(
-        "  OS: {} | Shell: {} | Provider: {} | Model: {}",
+        "  Version: {} | OS: {} | Shell: {} | Provider: {} | Model: {}",
+        format!("v{}", CURRENT_VERSION).green().bold(),
         current_os_name().bold(),
         shell.to_string().bold(),
         provider.id().bold(),
         model.bold()
     );
     println!(
-        "  API Key: {} | Confirm-all: {} | Error advice: {}",
+        "  API Key: {} | Confirm-all: {} | Error advice: {} | Cache: {}",
         key_status.bold(),
         if cfg.confirm_all { "on" } else { "off" },
-        if cfg.auto_suggest_on_error { "on" } else { "off" }
+        if cfg.auto_suggest_on_error { "on" } else { "off" },
+        if cache.is_enabled() {
+            format!("on ({})", cache.len())
+        } else {
+            "off".to_string()
+        }
     );
     println!(
         "  Colors : {} | {} | {} | {}",
@@ -795,14 +1008,15 @@ fn print_banner(cfg: &AppConfig, overrides: &RuntimeOverrides) {
         "Error Analysis".bright_yellow().bold()
     );
     println!(
-        "  Type natural language (e.g. \"show me all files\"), !<cmd> for raw shell, /setup, or /help.\n"
+        "  Type natural language (e.g. \"show me all files\"), !<cmd> for raw shell, /setup, /update, or /help.\n"
     );
 }
 
-fn print_config(cfg: &AppConfig, overrides: &RuntimeOverrides) {
+fn print_config(cfg: &AppConfig, overrides: &RuntimeOverrides, cache: &TranslationCache) {
     let shell = cfg.effective_shell(overrides.shell);
     let provider = cfg.effective_provider(overrides.provider);
     println!("\nCurrent Configuration:");
+    println!("  Version     : v{}", CURRENT_VERSION);
     println!("  Config file : {}", AppConfig::config_path().display());
     println!("  OS          : {}", current_os_name());
     println!("  Shell       : {} ({})", shell.display_name(), shell);
@@ -818,7 +1032,14 @@ fn print_config(cfg: &AppConfig, overrides: &RuntimeOverrides) {
         }
     }
     println!("  Confirm all : {}", cfg.confirm_all);
-    println!("  Error advice: {}\n", cfg.auto_suggest_on_error);
+    println!("  Error advice: {}", cfg.auto_suggest_on_error);
+    println!(
+        "  Cache       : {} ({} entries, {} hits)",
+        cache.is_enabled(),
+        cache.len(),
+        cache.total_hits()
+    );
+    println!("  Auto-update : {}\n", cfg.auto_check_updates);
 }
 
 fn print_help() {
@@ -826,7 +1047,10 @@ fn print_help() {
     println!("  <text>              Translate natural language and run in the active shell");
     println!("  !<command>          Run a raw shell command directly");
     println!("  /setup              Interactive wizard for provider, API key, model & shell");
-    println!("  /config             Show active configuration");
+    println!("  /config             Show active configuration and version");
+    println!("  /version            Show current nlterm version");
+    println!("  /update             Check for and install the latest GitHub Release");
+    println!("  /cache [cmd]        Manage translation cache (status, clear, on, off)");
     println!(
         "  /provider [name]    List or switch AI provider (openai, anthropic, gemini, groq, ...)"
     );

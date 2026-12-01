@@ -237,6 +237,10 @@ pub struct AppConfig {
     pub confirm_all: bool,
     #[serde(default = "default_true")]
     pub auto_suggest_on_error: bool,
+    #[serde(default = "default_true")]
+    pub cache_enabled: bool,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
     #[serde(default = "default_temperature")]
     pub temperature: f32,
     #[serde(default)]
@@ -262,6 +266,8 @@ impl Default for AppConfig {
             shell: None,
             confirm_all: false,
             auto_suggest_on_error: true,
+            cache_enabled: true,
+            auto_check_updates: true,
             temperature: 0.1,
             providers: HashMap::new(),
         }

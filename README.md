@@ -26,6 +26,12 @@ An AI-powered terminal in Rust that converts natural language into shell command
   - Prompts for explicit confirmation (`[y/N]` for destructive commands, typing `yes` for critical commands).
 - **AI Error Analysis & Fix Suggestions**:
   - Whenever a command fails, explains the root cause, lists fix suggestions, and offers an executable suggested fix command (with built-in local fallbacks even if offline).
+- **Context-Aware Prompts, Streaming/Spinner Feedback & Caching**:
+  - Includes current directory contents, detected project tooling (`Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Dockerfile`, `Makefile`), and active Git branch in LLM prompts.
+  - Streams SSE deltas with an animated terminal spinner showing live elapsed time and character progress.
+  - Caches standalone translations locally (`cache.json`) for instant repeat lookups (`/cache`, `--no-cache`).
+- **Built-in Version & SHA256-Verified Self-Update**:
+  - Displays the active version in the startup banner, checks GitHub Releases on startup (`--no-update-check` to skip), and supports one-command updates via `/update` or `nlterm --update`.
 
 ## Installation & Build
 
@@ -98,7 +104,10 @@ nlterm --dry-run "remove all log files older than 7 days"
 - `<natural language>` — Translate and run command
 - `!<command>` — Run a raw shell command directly
 - `/setup` — Interactive setup wizard
-- `/config` — Show current provider, model, shell, and masked API key
+- `/config` — Show active configuration and version
+- `/version` — Show current `nlterm` version
+- `/update` — Check for and install the latest GitHub Release
+- `/cache [status|clear|on|off]` — Inspect, clear, or toggle translation cache
 - `/provider [name]` — List or switch AI provider
 - `/model <name>` — Switch model
 - `/key <api-key>` — Set and save API key for active provider
