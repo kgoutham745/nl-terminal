@@ -13,6 +13,8 @@ const LATEST_RELEASE_API: &str =
 pub struct ReleaseAsset {
     pub name: String,
     pub browser_download_url: String,
+    #[serde(default)]
+    pub digest: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -82,10 +84,14 @@ fn select_platform_assets<'a>(
 }
 
 pub fn verify_sha256(bytes: &[u8], expected_file_content: &str) -> Result<(), String> {
-    let expected = expected_file_content
+    let token = expected_file_content
         .split_whitespace()
         .next()
-        .ok_or_else(|| "Checksum file is empty".to_string())?
+        .ok_or_else(|| "Checksum string is empty".to_string())?;
+    let expected = token
+        .strip_prefix("sha256:")
+        .or_else(|| token.strip_prefix("SHA256:"))
+        .unwrap_or(token)
         .to_lowercase();
 
     let mut hasher = Sha256::new();
@@ -163,7 +169,9 @@ pub async fn perform_self_update() -> Result<UpdateOutcome, String> {
         .await
         .map_err(|e| format!("Failed reading binary stream: {}", e))?;
 
-    if let Some(sha) = sha_asset {
+    if let Some(ref digest) = bin_asset.digest {
+        verify_sha256(&bin_bytes, digest)?;
+    } else if let Some(sha) = sha_asset {
         let sha_text = client
             .get(&sha.browser_download_url)
             .send()
@@ -270,6 +278,7 @@ mod tests {
         let file_content = format!("{}  nlterm-v0.2.0-linux-x86_64\n", hex);
 
         assert!(verify_sha256(payload, &file_content).is_ok());
+        assert!(verify_sha256(payload, &format!("sha256:{}", hex)).is_ok());
         assert!(verify_sha256(b"tampered", &file_content).is_err());
     }
 
@@ -281,24 +290,19 @@ mod tests {
                 ReleaseAsset {
                     name: "nlterm-v0.2.0-windows-x86_64.exe".to_string(),
                     browser_download_url: "https://example.com/win.exe".to_string(),
-                },
-                ReleaseAsset {
-                    name: "nlterm-v0.2.0-windows-x86_64.exe.sha256".to_string(),
-                    browser_download_url: "https://example.com/win.sha256".to_string(),
+                    digest: Some("sha256:abcd".to_string()),
                 },
                 ReleaseAsset {
                     name: "nlterm-v0.2.0-linux-x86_64".to_string(),
                     browser_download_url: "https://example.com/linux".to_string(),
-                },
-                ReleaseAsset {
-                    name: "nlterm-v0.2.0-linux-x86_64.sha256".to_string(),
-                    browser_download_url: "https://example.com/linux.sha256".to_string(),
+                    digest: Some("sha256:ef01".to_string()),
                 },
             ],
         };
 
         let (bin, sha) = select_platform_assets(&release).expect("matching asset");
         assert_eq!(bin.name, expected_asset_name("v0.2.0"));
-        assert!(sha.is_some());
+        assert!(bin.digest.is_some());
+        assert!(sha.is_none());
     }
 }
