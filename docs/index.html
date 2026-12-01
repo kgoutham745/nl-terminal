@@ -57,13 +57,13 @@
           <div class="cta-row">
             <a
               class="btn btn-primary"
-              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-x86_64-pc-windows-msvc.zip"
+              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-windows-x86_64.exe"
             >
-              Download v0.1.0 (Windows x64)
+              Download v0.1.0 (Windows .exe)
             </a>
             <a
               class="btn btn-secondary"
-              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+              href="https://github.com/kgoutham745/nl-terminal/releases/download/v0.1.0/nlterm-v0.1.0-linux-x86_64"
             >
               Download v0.1.0 (Linux x64)
             </a>
@@ -77,8 +77,8 @@
             </a>
           </div>
           <p class="checksum-note">
-            Windows SHA256: <code>f56335c1d4c17fe5cad824925a0f54fe7706fe2e112304bb6e7027ea841448ed</code><br />
-            Linux SHA256: <code>3ac7417a2177936378777c0adc9d3d99be95540fc907b39dd88c7fd3cbc06f9d</code>
+            Windows SHA256: <code>3ab5bee265dfe83af910c84e30d17cc746a108a2e59a75f69eb9cd543a5296f7</code><br />
+            Linux SHA256: <code>deb88e673e7bbd99800d0648885062a9e497024862089d7d1ca571bc5404d589</code>
           </p>
         </div>
 
@@ -229,23 +229,22 @@
         <div class="quickstart-grid">
           <div class="code-card">
             <div class="panel-header">
-              <span>Windows (Release Binary)</span>
-              <button class="copy-btn" data-copy="Expand-Archive nlterm-v0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath .\nlterm&#10;cd .\nlterm&#10;Copy-Item .env.example .env&#10;.\nlterm.exe">Copy</button>
+              <span>Windows (Direct Executable)</span>
+              <button class="copy-btn" data-copy="Rename-Item .\nlterm-v0.1.0-windows-x86_64.exe nlterm.exe&#10;.\nlterm.exe --setup&#10;.\nlterm.exe">Copy</button>
             </div>
-            <pre><code>Expand-Archive nlterm-v0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath .\nlterm
-cd .\nlterm
-Copy-Item .env.example .env
+            <pre><code>Rename-Item .\nlterm-v0.1.0-windows-x86_64.exe nlterm.exe
+.\nlterm.exe --setup
 .\nlterm.exe</code></pre>
           </div>
 
           <div class="code-card">
             <div class="panel-header">
-              <span>Linux (Release Binary)</span>
-              <button class="copy-btn" data-copy="mkdir -p nlterm &amp;&amp; tar -xzf nlterm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz -C nlterm&#10;cd nlterm&#10;cp .env.example .env&#10;./nlterm">Copy</button>
+              <span>Linux (Direct Binary)</span>
+              <button class="copy-btn" data-copy="chmod +x nlterm-v0.1.0-linux-x86_64&#10;mv nlterm-v0.1.0-linux-x86_64 nlterm&#10;./nlterm --setup&#10;./nlterm">Copy</button>
             </div>
-            <pre><code>mkdir -p nlterm &amp;&amp; tar -xzf nlterm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz -C nlterm
-cd nlterm
-cp .env.example .env
+            <pre><code>chmod +x nlterm-v0.1.0-linux-x86_64
+mv nlterm-v0.1.0-linux-x86_64 nlterm
+./nlterm --setup
 ./nlterm</code></pre>
           </div>
         </div>
