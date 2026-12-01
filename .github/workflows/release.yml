@@ -33,7 +33,7 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked --target x86_64-unknown-linux-gnu
 
-      - name: Prepare Linux binary and checksum
+      - name: Prepare Linux binary
         env:
           VERSION_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
@@ -41,19 +41,18 @@ jobs:
           BIN="nlterm-${VERSION_TAG}-linux-x86_64"
           cp target/x86_64-unknown-linux-gnu/release/nlterm "dist/${BIN}"
           chmod +x "dist/${BIN}"
-          (cd dist && sha256sum "${BIN}" > "${BIN}.sha256")
           ls -lh dist
 
-      - name: Upload Linux release assets
+      - name: Upload Linux release asset
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           BIN="dist/nlterm-${VERSION_TAG}-linux-x86_64"
           if gh release view "${VERSION_TAG}" >/dev/null 2>&1; then
-            gh release upload "${VERSION_TAG}" "${BIN}" "${BIN}.sha256" --clobber
+            gh release upload "${VERSION_TAG}" "${BIN}" --clobber
           else
-            gh release create "${VERSION_TAG}" "${BIN}" "${BIN}.sha256" \
+            gh release create "${VERSION_TAG}" "${BIN}" \
               --title "nl-terminal ${VERSION_TAG}" \
               --generate-notes
           fi
